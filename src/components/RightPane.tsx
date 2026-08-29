@@ -273,7 +273,17 @@ export function RightPane({
         </div>
       </div>
 
-      {!isSuccess && (
+      {isSuccess ? (
+        <div className="shrink-0 border-t border-zinc-800/50 bg-zinc-950 p-4">
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="w-full py-3.5 px-6 text-base font-semibold bg-white text-zinc-950 hover:bg-zinc-200 transition-colors rounded-lg flex items-center justify-center gap-2"
+          >
+            Finish & Return to Start
+          </button>
+        </div>
+      ) : (
         <div className="shrink-0 space-y-3 border-t border-zinc-800/50 bg-zinc-950 p-4">
           {showValidationFooter && (
             <ValidationBlock

@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { TaskBrief } from "@/components/TaskBrief"
 import { ArrowRight } from "lucide-react"
@@ -30,16 +29,14 @@ export function IngestionView({ onStart }: IngestionViewProps) {
           </CardContent>
         </Card>
 
-        <div className="flex justify-center">
-          <Button
-            size="lg"
-            onClick={onStart}
-            className="gap-2 bg-zinc-100 text-zinc-900 hover:bg-white transition-all duration-200 ease-in-out"
-          >
-            Start Assignment
-            <ArrowRight className="size-4" />
-          </Button>
-        </div>
+        <button
+          type="button"
+          onClick={onStart}
+          className="w-full py-3.5 px-6 text-base font-semibold bg-white text-zinc-950 hover:bg-zinc-200 transition-colors rounded-lg flex items-center justify-center gap-2"
+        >
+          Start Assignment
+          <ArrowRight className="size-4" />
+        </button>
         </div>
       </div>
     </div>

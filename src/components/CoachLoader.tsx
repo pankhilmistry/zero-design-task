@@ -22,7 +22,7 @@ export function CoachLoader({
         "bg-zinc-950/80 backdrop-blur-md transition-all duration-200 ease-in-out animate-in fade-in"
       )}
     >
-      <div className="flex max-w-md flex-col items-center gap-6 rounded-2xl border border-zinc-800 bg-zinc-900/90 p-8 text-center shadow-2xl md:p-12">
+      <div className="flex max-w-lg flex-col items-center justify-center gap-8 rounded-2xl border border-zinc-800 bg-zinc-900/90 p-10 text-center shadow-2xl md:p-12">
         <Loader2 className="size-10 animate-spin text-zinc-200" />
 
         <div className="max-w-sm space-y-2">
@@ -42,7 +42,7 @@ export function CoachLoader({
             type="button"
             onClick={onFastForward}
             variant="outline"
-            className="h-auto gap-2 border border-amber-500/40 bg-amber-500/10 px-6 py-3 text-sm font-medium text-amber-200 hover:bg-amber-500/20 hover:text-amber-100"
+            className="mx-auto h-auto w-full max-w-md gap-2 border border-amber-500/40 bg-amber-500/10 py-3.5 px-8 text-sm font-semibold text-amber-200 hover:bg-amber-500/20 hover:text-amber-100"
           >
             <FastForward className="size-4" />
             Prototype Mode: Fast-Forward to Coach Feedback
