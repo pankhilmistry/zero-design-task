@@ -394,6 +394,7 @@ export function DocumentCanvas({
                       : onInitiateV3
                   }
                   className="h-full"
+                  compact
                 />
               </div>
             )}
