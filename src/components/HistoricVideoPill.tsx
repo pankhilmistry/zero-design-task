@@ -1,9 +1,6 @@
 import { VideoModal } from "@/components/VideoModal"
 import { SIMULATED_TIMELINE } from "@/data/zero-dataset"
-import {
-  getStoredProgress,
-  getStoredProgressPercent,
-} from "@/lib/video-progress"
+import { getStoredProgress } from "@/lib/video-progress"
 import type { WorkspaceState } from "@/types"
 import { Play, RotateCcw } from "lucide-react"
 import { useState } from "react"
@@ -30,9 +27,9 @@ function getHistoricModalMeta(videoKey: string): {
   }
 }
 
-function getPillLabel(progress: number): string {
-  if (progress >= 100) return "Re-watch Feedback"
-  if (progress > 0) return "Resume Feedback"
+function getPillLabel(progressPercent: number): string {
+  if (progressPercent >= 100) return "Re-watch"
+  if (progressPercent > 0) return "Resume Feedback"
   return "Watch Feedback"
 }
 
@@ -43,6 +40,10 @@ export function HistoricVideoPill({
 }: HistoricVideoPillProps) {
   const [open, setOpen] = useState(false)
   const { title, timestamp } = getHistoricModalMeta(videoKey)
+  const progressPercent = Math.min(100, Math.max(0, progress))
+  const isComplete = progressPercent >= 100
+  const initialProgress =
+    progressPercent <= 0 || isComplete ? 0 : getStoredProgress(videoKey)
 
   const handleClose = () => {
     setOpen(false)
@@ -55,15 +56,15 @@ export function HistoricVideoPill({
         onClick={() => setOpen(true)}
         className="relative mb-4 mt-3 flex w-fit items-center gap-2 overflow-hidden rounded-md border border-zinc-700 bg-zinc-800 px-3 py-2 text-xs font-semibold tracking-wide text-zinc-300 transition-colors hover:bg-zinc-700"
       >
-        {progress >= 100 ? (
+        {isComplete ? (
           <RotateCcw className="size-3 shrink-0" />
         ) : (
           <Play className="size-3 shrink-0" />
         )}
-        {getPillLabel(progress)}
+        {getPillLabel(progressPercent)}
         <div
           className="absolute bottom-0 left-0 z-10 h-0.5 bg-emerald-500 transition-all duration-300"
-          style={{ width: `${progress}%` }}
+          style={{ width: `${progressPercent}%` }}
         />
       </button>
 
@@ -72,11 +73,7 @@ export function HistoricVideoPill({
           key={`modal-${phase}`}
           onClose={handleClose}
           videoKey={videoKey}
-          initialProgress={
-            getStoredProgressPercent(videoKey) >= 100
-              ? 0
-              : getStoredProgress(videoKey)
-          }
+          initialProgress={initialProgress}
           title={title}
           timestamp={timestamp}
         />

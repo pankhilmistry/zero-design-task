@@ -8,7 +8,9 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type ReactNode,
 } from "react"
@@ -40,6 +42,9 @@ export function VideoProgressProvider({
   const [f2Progress, setF2Progress] = useState(0)
   const [successProgress, setSuccessProgress] = useState(0)
 
+  const prevPhaseRef = useRef(phase)
+  const persistEnabledRef = useRef(true)
+
   const resetAllProgress = useCallback(() => {
     clearAllStoredProgress()
     setF1Progress(0)
@@ -47,11 +52,21 @@ export function VideoProgressProvider({
     setSuccessProgress(0)
   }, [])
 
+  // Zero before paint so historic pills never flash the previous phase.
   useLayoutEffect(() => {
+    if (prevPhaseRef.current === phase) return
+    prevPhaseRef.current = phase
+    persistEnabledRef.current = false
     clearAllStoredProgress()
     setF1Progress(0)
     setF2Progress(0)
     setSuccessProgress(0)
+  }, [phase])
+
+  // Re-enable writes after VideoModal's useEffect unmount flush has run
+  // (that flush would otherwise overwrite the zeros).
+  useEffect(() => {
+    persistEnabledRef.current = true
   }, [phase])
 
   const progress: VideoProgressState = {
@@ -70,6 +85,7 @@ export function VideoProgressProvider({
   )
 
   const setProgress = useCallback((videoKey: string, percent: number) => {
+    if (!persistEnabledRef.current) return
     const group = getVideoProgressGroup(videoKey)
     const clamped = Math.min(100, Math.max(0, percent))
     if (group === "f1") setF1Progress(clamped)

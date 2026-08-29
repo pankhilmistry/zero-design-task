@@ -1,14 +1,11 @@
 import { useVideoProgress } from "@/hooks/useVideoProgress"
 import {
-  getStoredProgressPercent,
   getVideoId,
-  playYouTubeIframe,
-  seekYouTubeIframe,
   setStoredProgress,
   setStoredProgressPercent,
 } from "@/lib/video-progress"
 import { Video as VideoIcon, X } from "lucide-react"
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
 
 interface VideoModalProps {
   onClose: () => void
@@ -16,6 +13,55 @@ interface VideoModalProps {
   initialProgress?: number
   title?: string
   timestamp?: string
+}
+
+type YTPlayerLike = {
+  getCurrentTime: () => number
+  getDuration: () => number
+  getPlayerState?: () => number
+  pauseVideo?: () => void
+  playVideo?: () => void
+  seekTo?: (seconds: number, allowSeekAhead: boolean) => void
+}
+
+type YTNamespace = {
+  Player: new (
+    element: string | HTMLElement,
+    options: {
+      events?: {
+        onReady?: (event: { target: YTPlayerLike }) => void
+        onStateChange?: (event: { data: number; target: YTPlayerLike }) => void
+      }
+    }
+  ) => YTPlayerLike
+}
+
+declare global {
+  interface Window {
+    YT?: YTNamespace
+    onYouTubeIframeAPIReady?: () => void
+  }
+}
+
+const YT_ENDED = 0
+
+function loadYouTubeIframeAPI(onReady: () => void) {
+  if (window.YT?.Player) {
+    onReady()
+    return
+  }
+
+  const previous = window.onYouTubeIframeAPIReady
+  window.onYouTubeIframeAPIReady = () => {
+    previous?.()
+    onReady()
+  }
+
+  if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+    const tag = document.createElement("script")
+    tag.src = "https://www.youtube.com/iframe_api"
+    document.head.appendChild(tag)
+  }
 }
 
 export function VideoModal({
@@ -27,150 +73,133 @@ export function VideoModal({
 }: VideoModalProps) {
   const { setProgress } = useVideoProgress()
   const videoId = getVideoId(videoKey)
-  const embedUrl = `https://www.youtube.com/embed/${videoId}?enablejsapi=1&controls=1&start=${Math.floor(initialProgress || 0)}&rel=0&autoplay=1&origin=${encodeURIComponent(window.location.origin)}`
-  const latestPlaybackRef = useRef({ currentTime: 0, duration: 0 })
-
-  const persistPlayback = useCallback(
-    (currentTime: number, duration: number) => {
-      latestPlaybackRef.current = { currentTime, duration }
-      if (duration <= 0 || currentTime <= 0) return
-      const percent = Math.min(100, (currentTime / duration) * 100)
-      setStoredProgress(videoKey, currentTime)
-      setStoredProgressPercent(videoKey, percent)
-      setProgress(videoKey, percent)
-    },
-    [videoKey, setProgress]
+  const startSecondsRef = useRef(Math.floor(initialProgress || 0))
+  const embedUrl = useMemo(
+    () =>
+      `https://www.youtube.com/embed/${videoId}?enablejsapi=1&controls=1&start=${startSecondsRef.current}&rel=0&autoplay=1&origin=${encodeURIComponent(window.location.origin)}`,
+    [videoId]
   )
+  const iframeRef = useRef<HTMLIFrameElement | null>(null)
+  const ytPlayerRef = useRef<YTPlayerLike | null>(null)
+  const attachedRef = useRef(false)
+  const latestPlaybackRef = useRef({ currentTime: 0, duration: 0 })
+  const persistNowRef = useRef<() => void>(() => {})
+  const setProgressRef = useRef(setProgress)
+  const videoKeyRef = useRef(videoKey)
+  setProgressRef.current = setProgress
+  videoKeyRef.current = videoKey
 
-  const flushProgressOnClose = useCallback(() => {
-    const { currentTime, duration } = latestPlaybackRef.current
-    if (duration > 0 && currentTime > 0) {
-      const percent = Math.min(100, (currentTime / duration) * 100)
-      setStoredProgress(videoKey, currentTime)
-      setStoredProgressPercent(videoKey, percent)
-      setProgress(videoKey, percent >= 100 ? 100 : percent)
-      return
+  persistNowRef.current = () => {
+    let currentTime = latestPlaybackRef.current.currentTime
+    let duration = latestPlaybackRef.current.duration
+    let ended = false
+
+    const player = ytPlayerRef.current
+    if (player && typeof player.getCurrentTime === "function") {
+      try {
+        currentTime = player.getCurrentTime()
+        duration = player.getDuration()
+        ended = player.getPlayerState?.() === YT_ENDED
+      } catch {
+        // Player already torn down; fall back to last polled values.
+      }
     }
-    const percent = getStoredProgressPercent(videoKey)
-    setProgress(videoKey, percent >= 100 ? 100 : percent)
-  }, [videoKey, setProgress])
+
+    if (duration <= 0) return
+    if (!ended && currentTime <= 0) return
+
+    const percent = ended
+      ? 100
+      : Math.min(100, (currentTime / duration) * 100)
+    latestPlaybackRef.current = { currentTime, duration }
+    setStoredProgress(videoKeyRef.current, currentTime)
+    setStoredProgressPercent(videoKeyRef.current, percent)
+    setProgressRef.current(videoKeyRef.current, percent >= 100 ? 100 : percent)
+  }
 
   const handleClose = useCallback(() => {
-    const iframe = document.getElementById("yt-player") as HTMLIFrameElement | null
-    if (iframe?.contentWindow) {
-      iframe.contentWindow.postMessage(
+    try {
+      ytPlayerRef.current?.pauseVideo?.()
+    } catch {
+      iframeRef.current?.contentWindow?.postMessage(
         '{"event":"command","func":"pauseVideo","args":""}',
         "*"
       )
-      iframe.contentWindow.postMessage(
-        '{"event":"command","func":"getCurrentTime","args":""}',
-        "*"
-      )
-      iframe.contentWindow.postMessage(
-        '{"event":"command","func":"getDuration","args":""}',
-        "*"
-      )
     }
-    flushProgressOnClose()
+    persistNowRef.current()
     onClose()
-  }, [flushProgressOnClose, onClose])
+  }, [onClose])
+
+  useLayoutEffect(() => {
+    return () => {
+      persistNowRef.current()
+    }
+  }, [])
 
   useEffect(() => {
-    const storedPercent = getStoredProgressPercent(videoKey)
-    const shouldRestart = storedPercent >= 100
+    let cancelled = false
 
-    if (shouldRestart) {
-      setProgress(videoKey, 0)
-      setStoredProgress(videoKey, 0)
-      setStoredProgressPercent(videoKey, 0)
-    }
-
-    const handleMessage = (event: MessageEvent) => {
-      if (event.origin !== "https://www.youtube.com") return
-
+    const persistFromPlayer = (player: YTPlayerLike) => {
       try {
-        const data =
-          typeof event.data === "string" ? JSON.parse(event.data) : event.data
-
-        if (data?.event === "onReady") {
-          const player = document.getElementById(
-            "yt-player"
-          ) as HTMLIFrameElement | null
-          seekYouTubeIframe(player, initialProgress || 0)
-          playYouTubeIframe(player)
-          return
+        const currentTime = player.getCurrentTime()
+        const duration = player.getDuration()
+        if (!Number.isFinite(currentTime) || !Number.isFinite(duration)) return
+        latestPlaybackRef.current = {
+          currentTime,
+          duration: duration > 0 ? duration : latestPlaybackRef.current.duration,
         }
-
-        if (data?.event === "onStateChange" && data.info === 0) {
-          setProgress(videoKey, 100)
-          setStoredProgressPercent(videoKey, 100)
-          return
-        }
-
-        if (
-          data?.event === "infoDelivery" &&
-          data.info?.playerState === 0
-        ) {
-          setProgress(videoKey, 100)
-          setStoredProgressPercent(videoKey, 100)
-          return
-        }
-
-        if (
-          data?.event === "infoDelivery" &&
-          typeof data.info?.currentTime === "number" &&
-          typeof data.info?.duration === "number" &&
-          data.info.duration > 0
-        ) {
-          persistPlayback(data.info.currentTime, data.info.duration)
-        }
+        if (duration <= 0 || currentTime <= 0) return
+        const percent = Math.min(100, (currentTime / duration) * 100)
+        setStoredProgress(videoKeyRef.current, currentTime)
+        setStoredProgressPercent(videoKeyRef.current, percent)
+        setProgressRef.current(videoKeyRef.current, percent)
       } catch {
-        // ignore non-JSON messages
+        // ignore until the player is ready
       }
     }
 
-    window.addEventListener("message", handleMessage)
+    const attachPlayer = () => {
+      const iframe = iframeRef.current
+      if (cancelled || attachedRef.current || !iframe || !window.YT?.Player) return
+      attachedRef.current = true
 
-    const iframe = document.getElementById("yt-player") as HTMLIFrameElement | null
-    iframe?.contentWindow?.postMessage('{"event":"listening"}', "*")
-
-    const pollProgress = () => {
-      const player = document.getElementById("yt-player") as HTMLIFrameElement | null
-      player?.contentWindow?.postMessage(
-        '{"event":"command","func":"getCurrentTime","args":""}',
-        "*"
-      )
-      player?.contentWindow?.postMessage(
-        '{"event":"command","func":"getDuration","args":""}',
-        "*"
-      )
-      player?.contentWindow?.postMessage(
-        '{"event":"command","func":"getPlayerState","args":""}',
-        "*"
-      )
+      const player = new window.YT.Player(iframe, {
+        events: {
+          onReady: (event) => {
+            ytPlayerRef.current = event.target
+            const start = startSecondsRef.current
+            if (start > 0) event.target.seekTo?.(start, true)
+            event.target.playVideo?.()
+          },
+          onStateChange: (event) => {
+            ytPlayerRef.current = event.target
+            if (event.data === YT_ENDED) {
+              const duration = event.target.getDuration()
+              latestPlaybackRef.current = { currentTime: duration, duration }
+              setStoredProgress(videoKeyRef.current, duration)
+              setStoredProgressPercent(videoKeyRef.current, 100)
+              setProgressRef.current(videoKeyRef.current, 100)
+            }
+          },
+        },
+      })
+      ytPlayerRef.current = player
     }
 
-    const progressInterval = setInterval(pollProgress, 1000)
+    loadYouTubeIframeAPI(attachPlayer)
+
+    const progressInterval = setInterval(() => {
+      const player = ytPlayerRef.current
+      if (player && typeof player.getCurrentTime === "function") {
+        persistFromPlayer(player)
+      }
+    }, 1000)
 
     return () => {
+      cancelled = true
       clearInterval(progressInterval)
-      window.removeEventListener("message", handleMessage)
-      const player = document.getElementById("yt-player") as HTMLIFrameElement | null
-      if (player?.contentWindow) {
-        player.contentWindow.postMessage(
-          '{"event":"command","func":"pauseVideo","args":""}',
-          "*"
-        )
-      }
-      const { currentTime, duration } = latestPlaybackRef.current
-      if (duration > 0 && currentTime > 0) {
-        const percent = Math.min(100, (currentTime / duration) * 100)
-        setStoredProgress(videoKey, currentTime)
-        setStoredProgressPercent(videoKey, percent)
-        setProgress(videoKey, percent >= 100 ? 100 : percent)
-      }
     }
-  }, [videoKey, initialProgress, setProgress, persistPlayback])
+  }, [])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -208,6 +237,7 @@ export function VideoModal({
 
         <div className="relative aspect-video w-full bg-black">
           <iframe
+            ref={iframeRef}
             id="yt-player"
             src={embedUrl}
             title={title}

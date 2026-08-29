@@ -1,9 +1,5 @@
 import { VideoModal } from "@/components/VideoModal"
-import {
-  getStoredProgress,
-  getStoredProgressPercent,
-  getVideoThumbnail,
-} from "@/lib/video-progress"
+import { getStoredProgress, getVideoThumbnail } from "@/lib/video-progress"
 import { cn } from "@/lib/utils"
 import type { WorkspaceState } from "@/types"
 import { Play, RotateCcw, Video as VideoIcon } from "lucide-react"
@@ -16,6 +12,12 @@ interface CoachVideoEmbedProps {
   title?: string
   timestamp?: string
   className?: string
+}
+
+function getEmbedLabel(progressPercent: number): string {
+  if (progressPercent >= 100) return "Re-watch"
+  if (progressPercent > 0) return "Resume Feedback"
+  return "Watch Feedback"
 }
 
 export function CoachVideoEmbed({
@@ -31,6 +33,9 @@ export function CoachVideoEmbed({
   const displayTitle = isSuccess ? "Final Review & Approval" : "Coach Recording"
   const modalTitle = title ?? displayTitle
   const progressPercent = Math.min(100, Math.max(0, progress))
+  const isComplete = progressPercent >= 100
+  const initialProgress =
+    progressPercent <= 0 || isComplete ? 0 : getStoredProgress(videoKey)
 
   return (
     <>
@@ -54,16 +59,19 @@ export function CoachVideoEmbed({
               alt={modalTitle}
               className="absolute inset-0 h-full w-full object-cover"
             />
-            <div className="absolute inset-0 flex items-center justify-center bg-black/40 transition-colors group-hover:bg-black/50">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/40 transition-colors group-hover:bg-black/50">
               <div className="flex size-14 items-center justify-center rounded-full bg-zinc-900/70 backdrop-blur-sm transition-transform group-hover:scale-105">
-                {progressPercent === 100 ? (
-                  <RotateCcw className="h-8 w-8 text-zinc-900" />
+                {isComplete ? (
+                  <RotateCcw className="h-8 w-8 text-zinc-100" />
                 ) : (
                   <Play className="size-6 fill-zinc-100 text-zinc-100" />
                 )}
               </div>
+              <span className="text-xs font-semibold tracking-wide text-zinc-100">
+                {getEmbedLabel(progressPercent)}
+              </span>
             </div>
-            <div className="absolute bottom-0 left-0 h-1.5 bg-emerald-500 z-10" style={{ width: `${progressPercent}%` }} />
+            <div className="absolute bottom-0 left-0 z-10 h-1.5 bg-emerald-500" style={{ width: `${progressPercent}%` }} />
           </div>
         </button>
       </div>
@@ -73,11 +81,7 @@ export function CoachVideoEmbed({
           key={`modal-${phase}`}
           onClose={() => setOpen(false)}
           videoKey={videoKey}
-          initialProgress={
-            getStoredProgressPercent(videoKey) >= 100
-              ? 0
-              : getStoredProgress(videoKey)
-          }
+          initialProgress={initialProgress}
           title={modalTitle}
           timestamp={timestamp}
         />
