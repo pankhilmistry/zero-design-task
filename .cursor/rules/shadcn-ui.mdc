@@ -1,0 +1,9 @@
+---
+description: Mandates structural best practices for installing and rendering components from the shadcn/ui library using Tailwind CSS styles.
+globs: src/components/ui/*.{ts,tsx}, src/components/*.{ts,tsx}
+---
+# Shadcn/UI Architectural Best Practices
+
+- **Installation:** You are fully authorized to execute native terminal commands to install discrete components via the shadcn CLI tool whenever necessary (e.g., `npx shadcn@latest add tabs dialog alert accordion badge`).
+- **Styling Conventions:** Do not inject custom inline or raw CSS styles. Always extend or combine classes using the built-in conditional utility handler wrapper `cn(...)` exported directly from `src/lib/utils.ts`.
+- **Forms & Semantics:** Ensure high component accessibility mapping. Wrap stateful user fields in functional `<Label>` fields and match status conditions with standard semantic colors (Destructive for pending errors, Primary/Success for validated clear flows).

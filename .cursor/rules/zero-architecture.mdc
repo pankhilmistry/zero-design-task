@@ -1,0 +1,27 @@
+---
+description: Zero Learning Loop - Definitive UI/UX Architecture, State & Theming
+globs: src/**/*.{ts,tsx}
+alwaysApply: true
+---
+# STRICT ARCHITECTURE: THE SPLIT-PANE WORKSPACE
+
+## 1. Left Pane: The High-Fidelity Canvas
+- **NO FORMS:** The Left Pane must NEVER use `<textarea>` or `<input>` fields. It is strictly a high-fidelity Document Viewer (simulating a PDF/Notion page) OR a File Dropzone.
+- **Header:** Must contain a Version Dropdown (e.g., "V1 (Read-Only)", "V2 (Editing)").
+- **The 80/20 Pre-Upload Split:** When a new version is required, the top 80% displays the previous Read-Only document. The bottom 20% is a sticky, glassmorphic Dropzone asking for the new file.
+- **The Post-Upload Takeover:** Once a file is "uploaded", the document takes over 100% of the pane. The header updates to show `[Replace File]` and `[Delete]` icons.
+
+## 2. Right Pane: Context & Feedback
+- **Top Tabs:** A pill-shaped segmented control (`Coach Feedback` | `Task Brief`). 
+- **Task Brief:** When active, displays the `airbnb-scenario-brief.pdf` guidelines (No summaries).
+- **Feedback Feed:** Displays actionable Bento cards. Active cards have checkboxes. Past feedback (e.g., F1 cards viewed during V3) are styled as muted and locked (resolved).
+- **Validation Block:** A system-governed, non-clickable legend at the bottom (e.g., "◯ Upload revised document", "◯ Resolve pending items"). It controls the disabled/active state of the "Submit" CTA.
+
+## 3. Context Linking (Scrollspy)
+- Hovering over an active feedback card in the Right Pane must trigger a scroll event in the Left Pane to highlight the corresponding flawed text/table. 
+- *Constraint:* Scrollspy only works if the Left Pane is displaying the exact Version the feedback corresponds to.
+
+## 4. Typography & Theming
+- **Dark Mode Bento:** Force `bg-zinc-950` for the app background. Panes must be elevated `<Card>` components with `bg-zinc-900/60`, `border-zinc-800/80`, and `rounded-2xl`.
+- **Global Font:** Use `font-sans` (mapped to Plus Jakarta Sans) for all body text, headings, buttons, and UI labels.
+- **Data Font:** Use `font-mono` (mapped to Space Mono) strictly for numbers, metrics, and financial figures (e.g., 14%, $3.40M, $0.30M).

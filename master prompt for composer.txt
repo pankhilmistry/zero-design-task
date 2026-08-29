@@ -1,0 +1,38 @@
+Action: Build the definitive, high-fidelity Zero Learning Loop prototype based on the exact specifications in @zero-architecture.mdc and @shadcn-ui.mdc.
+
+This is a React/Tailwind application. Apply a premium dark-mode Bento Box aesthetic (`bg-zinc-950`). Typography uses Plus Jakarta Sans for body/headings and Space Mono for financial numbers.
+
+IMPLEMENT THESE EXACT 5 CORE STATES:
+
+STATE 1: FIRST SUBMISSION (V1)
+- Left Pane: Renders a visually accurate HTML simulation of the `airbnb-learner-submission.pdf`. It must look like a white document page inside the dark shell. It contains the flawed V1 logic (3 interventions + $0.30M retention value).
+- Right Pane: Shows the `Task Brief` tab (simulating the `airbnb-scenario-brief.pdf` instructions). 
+- Action: "Submit First Draft" triggers a 1.5s simulated loading state, then advances to State 2.
+
+STATE 2: F1 FEEDBACK & V2 DROPZONE (The 80/20 Layout)
+- Left Pane: Top 80% is the V1 document (Read-Only). Bottom 20% is a sticky, glassmorphic Dropzone ("Drag & drop revised document to create V2"). Version dropdown reads "V1 (Read-Only)".
+- Right Pane: Feedback tab active. Shows F1 Coach Cards identifying the constraint violations (multiple interventions, inclusion of retention value). 
+- Context Link: Add `onMouseEnter` to F1 cards to scroll and highlight the flawed sections in the V1 document on the left.
+- Validation: Right pane footer shows a read-only legend: ◯ Upload V2 | ◯ Acknowledge Feedback. "Submit Revision" CTA is disabled.
+
+STATE 3: V2 POST-UPLOAD (Editing Mode)
+- User "uploads" (simulated via click) the V2 document.
+- Left Pane: The 20% dropzone vanishes. The V2 document (retention removed, single intervention) takes up 100% of the pane. Header updates to "V2 (Editing)" and reveals [Replace] and [Delete] icons. 
+- Right Pane: User clicks the checkboxes on F1 cards. The Validation Block turns green. "Submit Revision" activates. Clicking it advances to State 4.
+
+STATE 4: F2 FEEDBACK & V3 DROPZONE (The 80/20 Layout)
+- Left Pane: Top 80% is the V2 document (Read-Only). Bottom 20% is the V3 sticky dropzone. Version dropdown reads "V2 (Read-Only)".
+- Right Pane: F2 Coach Cards active at the top (requesting support efficiency calculation). Below them, a "Past Reviews" section shows the F1 cards muted, locked, and fully resolved.
+- Context Link: Hovering F2 cards scrolls the V2 document. Hovering historical F1 cards does nothing.
+
+STATE 5: SUCCESS (Permanent Artifact)
+- User uploads V3, acknowledges F2, and submits.
+- Left Pane: V3 document is active and locked (Read-Only). Dropdown allows viewing V1/V2 history.
+- Right Pane: Submission CTA and validation block disappear. Replaced by a prominent emerald-accented "Meets the Bar" card at the top. All F1 and F2 feedback cards below are muted, grayed out, and locked in a "Resolved" state.
+
+Execution Mandate: 
+1. Absolutely NO form inputs or textareas in the Left Pane. The documents are read-only simulated PDF components (`MockV1Doc.tsx`, `MockV2Doc.tsx`, `MockV3Doc.tsx`).
+2. Build the exact 5-phase state machine in `useWorkspaceState.ts`.
+3. Ensure Space Mono (`font-mono`) is applied to all metrics (e.g., 14%, $3.40M) inside the documents and feedback cards.
+
+Build the UI components and state logic now.
