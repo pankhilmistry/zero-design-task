@@ -1,5 +1,9 @@
 import { VideoModal } from "@/components/VideoModal"
-import { getStoredProgress, getVideoThumbnail } from "@/lib/video-progress"
+import {
+  getStoredProgress,
+  getStoredProgressPercent,
+  getVideoThumbnail,
+} from "@/lib/video-progress"
 import { cn } from "@/lib/utils"
 import type { WorkspaceState } from "@/types"
 import { Play, RotateCcw, Video as VideoIcon } from "lucide-react"
@@ -32,7 +36,10 @@ export function CoachVideoEmbed({
   const isSuccess = videoKey === "success"
   const displayTitle = isSuccess ? "Final Review & Approval" : "Coach Recording"
   const modalTitle = title ?? displayTitle
-  const progressPercent = Math.min(100, Math.max(0, progress))
+  const progressPercent = Math.min(
+    100,
+    Math.max(0, progress, getStoredProgressPercent(videoKey))
+  )
   const isComplete = progressPercent >= 100
   const initialProgress =
     progressPercent <= 0 || isComplete ? 0 : getStoredProgress(videoKey)

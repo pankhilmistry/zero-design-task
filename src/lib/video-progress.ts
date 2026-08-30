@@ -1,5 +1,9 @@
-const STORAGE_PREFIX = "coach-video-progress-"
-const PERCENT_PREFIX = "coach-video-percent-"
+import {
+  clearAllVideoProgress,
+  getVideoPercent,
+  getVideoTimestamp,
+  setVideoProgressEntry,
+} from "@/lib/session-persistence"
 
 export type VideoKey = "f1" | "f2" | "success" | "historic-f1" | "historic-f2"
 
@@ -39,63 +43,27 @@ export function getVideoThumbnail(key: string): string {
 }
 
 export function getStoredProgress(key: string): number {
-  const group = getVideoProgressGroup(key)
-  try {
-    const value = localStorage.getItem(STORAGE_PREFIX + group)
-    return value ? parseFloat(value) : 0
-  } catch {
-    return 0
-  }
+  return getVideoTimestamp(key)
 }
 
-export function setStoredProgress(key: string, time: number) {
-  const group = getVideoProgressGroup(key)
-  try {
-    localStorage.setItem(STORAGE_PREFIX + group, String(time))
-  } catch {
-    // ignore quota errors
-  }
+export function setStoredProgress(key: string, time: number, percent?: number) {
+  setVideoProgressEntry(key, time, percent)
 }
 
 export function getStoredProgressPercent(key: string): number {
-  const group = getVideoProgressGroup(key)
-  try {
-    const value = localStorage.getItem(PERCENT_PREFIX + group)
-    return value ? parseFloat(value) : 0
-  } catch {
-    return 0
-  }
+  return getVideoPercent(key)
 }
 
 export function setStoredProgressPercent(key: string, percent: number) {
-  const group = getVideoProgressGroup(key)
-  try {
-    localStorage.setItem(PERCENT_PREFIX + group, String(percent))
-  } catch {
-    // ignore quota errors
-  }
+  setVideoProgressEntry(key, getVideoTimestamp(key), percent)
 }
 
 export function clearStoredProgress(key: string) {
-  const group = getVideoProgressGroup(key)
-  try {
-    localStorage.removeItem(STORAGE_PREFIX + group)
-    localStorage.removeItem(PERCENT_PREFIX + group)
-  } catch {
-    // ignore
-  }
+  setVideoProgressEntry(key, 0, 0)
 }
 
 export function clearAllStoredProgress() {
-  const groups: VideoProgressGroup[] = ["f1", "f2", "success"]
-  groups.forEach((group) => {
-    try {
-      localStorage.removeItem(STORAGE_PREFIX + group)
-      localStorage.removeItem(PERCENT_PREFIX + group)
-    } catch {
-      // ignore
-    }
-  })
+  clearAllVideoProgress()
 }
 
 export function pauseYouTubeIframe(iframe: HTMLIFrameElement | null) {

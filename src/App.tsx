@@ -1,10 +1,7 @@
 import { EvaluatorBar } from "@/components/EvaluatorBar"
 import { IngestionView } from "@/components/IngestionView"
 import { WorkspaceLayout } from "@/components/WorkspaceLayout"
-import {
-  getVideoProgressScope,
-  VideoProgressProvider,
-} from "@/hooks/useVideoProgress"
+import { VideoProgressProvider } from "@/hooks/useVideoProgress"
 import { useWorkspaceState } from "@/hooks/useWorkspaceState"
 
 function App() {
@@ -36,8 +33,8 @@ function App() {
 
   return (
     <VideoProgressProvider
-      key={getVideoProgressScope(state.workspaceState)}
-      phase={state.workspaceState}
+      currentPhase={state.currentPhase}
+      workspaceState={state.workspaceState}
     >
       <div className="flex h-screen flex-col overflow-hidden bg-zinc-950 font-sans text-zinc-50">
         {state.currentPhase === "INGESTION" ? (

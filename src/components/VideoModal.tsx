@@ -1,8 +1,8 @@
 import { useVideoProgress } from "@/hooks/useVideoProgress"
 import {
+  getStoredProgress,
   getVideoId,
   setStoredProgress,
-  setStoredProgressPercent,
 } from "@/lib/video-progress"
 import { Video as VideoIcon, X } from "lucide-react"
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react"
@@ -112,8 +112,7 @@ export function VideoModal({
       ? 100
       : Math.min(100, (currentTime / duration) * 100)
     latestPlaybackRef.current = { currentTime, duration }
-    setStoredProgress(videoKeyRef.current, currentTime)
-    setStoredProgressPercent(videoKeyRef.current, percent)
+    setStoredProgress(videoKeyRef.current, currentTime, percent)
     setProgressRef.current(videoKeyRef.current, percent >= 100 ? 100 : percent)
   }
 
@@ -150,8 +149,7 @@ export function VideoModal({
         }
         if (duration <= 0 || currentTime <= 0) return
         const percent = Math.min(100, (currentTime / duration) * 100)
-        setStoredProgress(videoKeyRef.current, currentTime)
-        setStoredProgressPercent(videoKeyRef.current, percent)
+        setStoredProgress(videoKeyRef.current, currentTime, percent)
         setProgressRef.current(videoKeyRef.current, percent)
       } catch {
         // ignore until the player is ready
@@ -167,7 +165,14 @@ export function VideoModal({
         events: {
           onReady: (event) => {
             ytPlayerRef.current = event.target
-            const start = startSecondsRef.current
+            const saved = getStoredProgress(videoKeyRef.current)
+            const duration = event.target.getDuration()
+            const start =
+              saved > 0 && duration > 0 && duration - saved <= 2
+                ? 0
+                : saved > 0
+                  ? saved
+                  : startSecondsRef.current
             if (start > 0) event.target.seekTo?.(start, true)
             event.target.playVideo?.()
           },
@@ -176,8 +181,7 @@ export function VideoModal({
             if (event.data === YT_ENDED) {
               const duration = event.target.getDuration()
               latestPlaybackRef.current = { currentTime: duration, duration }
-              setStoredProgress(videoKeyRef.current, duration)
-              setStoredProgressPercent(videoKeyRef.current, 100)
+              setStoredProgress(videoKeyRef.current, duration, 100)
               setProgressRef.current(videoKeyRef.current, 100)
             }
           },

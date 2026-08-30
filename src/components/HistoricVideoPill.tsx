@@ -1,6 +1,6 @@
 import { VideoModal } from "@/components/VideoModal"
 import { SIMULATED_TIMELINE } from "@/data/zero-dataset"
-import { getStoredProgress } from "@/lib/video-progress"
+import { getStoredProgress, getStoredProgressPercent } from "@/lib/video-progress"
 import type { WorkspaceState } from "@/types"
 import { Play, RotateCcw } from "lucide-react"
 import { useState } from "react"
@@ -40,7 +40,10 @@ export function HistoricVideoPill({
 }: HistoricVideoPillProps) {
   const [open, setOpen] = useState(false)
   const { title, timestamp } = getHistoricModalMeta(videoKey)
-  const progressPercent = Math.min(100, Math.max(0, progress))
+  const progressPercent = Math.min(
+    100,
+    Math.max(0, progress, getStoredProgressPercent(videoKey))
+  )
   const isComplete = progressPercent >= 100
   const initialProgress =
     progressPercent <= 0 || isComplete ? 0 : getStoredProgress(videoKey)

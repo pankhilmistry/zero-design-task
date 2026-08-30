@@ -7,6 +7,7 @@ import { ValidationBlock } from "@/components/ValidationBlock"
 import { Button } from "@/components/ui/button"
 import { F1_FEEDBACK, F2_FEEDBACK, SIMULATED_TIMELINE } from "@/data/zero-dataset"
 import { useVideoProgress } from "@/hooks/useVideoProgress"
+import { lockSessionWrites, lockVideoProgressWrites } from "@/lib/session-persistence"
 import { cn } from "@/lib/utils"
 import type { FeedbackCard, GlobalAppState, RightTab, Version } from "@/types"
 import { Send } from "lucide-react"
@@ -317,7 +318,18 @@ export function RightPane({
         <div className="shrink-0 border-t border-zinc-800/50 bg-zinc-950 p-4">
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => {
+              // Stop React persistence from rewriting Success before the reload
+              lockSessionWrites()
+              lockVideoProgressWrites()
+
+              // 1. Completely clear the persisted phase and video progress
+              localStorage.clear()
+
+              // 2. Force a hard reload from the root to initialize the default starting state
+              window.location.href = "/"
+              window.location.reload()
+            }}
             className="w-full py-3.5 px-6 text-base font-semibold bg-white text-zinc-950 hover:bg-zinc-200 transition-colors rounded-lg flex items-center justify-center gap-2"
           >
             Finish & Return to Start

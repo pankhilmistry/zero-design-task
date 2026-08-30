@@ -1,9 +1,12 @@
+import { getVideoProgressGroup, type VideoProgressGroup } from "@/lib/video-progress"
 import {
-  clearAllStoredProgress,
-  getVideoProgressGroup,
-  type VideoProgressGroup,
-} from "@/lib/video-progress"
-import type { WorkspaceState } from "@/types"
+  clearAllVideoProgress,
+  getVideoPercent,
+  lockVideoProgressWrites,
+  unlockVideoProgressWrites,
+  videoProgressPhaseKey,
+} from "@/lib/session-persistence"
+import type { Phase, WorkspaceState } from "@/types"
 import {
   createContext,
   useCallback,
@@ -15,15 +18,9 @@ import {
   type ReactNode,
 } from "react"
 
-/** F1 coach recording stays on screen through compact V2 upload (S2 → S3). */
-export function getVideoProgressScope(workspaceState: WorkspaceState): string {
-  if (
-    workspaceState === "STATE_2_F1_DROPZONE" ||
-    workspaceState === "STATE_3_V2_EDITING"
-  ) {
-    return "f1-feedback"
-  }
-  return workspaceState
+function initialPercentForGroup(group: VideoProgressGroup): number {
+  const key = group === "f1" ? "f1" : group === "f2" ? "f2" : "success"
+  return getVideoPercent(key)
 }
 
 interface VideoProgressState {
@@ -43,44 +40,53 @@ const VideoProgressContext = createContext<VideoProgressContextValue | null>(
 )
 
 export function VideoProgressProvider({
-  phase,
+  currentPhase,
+  workspaceState,
   children,
 }: {
-  phase: WorkspaceState
+  currentPhase: Phase
+  workspaceState: WorkspaceState
   children: ReactNode
 }) {
-  const [f1Progress, setF1Progress] = useState(0)
-  const [f2Progress, setF2Progress] = useState(0)
-  const [successProgress, setSuccessProgress] = useState(0)
-
-  const scope = getVideoProgressScope(phase)
-  const prevScopeRef = useRef(scope)
+  const phaseKey = videoProgressPhaseKey(currentPhase, workspaceState)
+  const [f1Progress, setF1Progress] = useState(() => initialPercentForGroup("f1"))
+  const [f2Progress, setF2Progress] = useState(() => initialPercentForGroup("f2"))
+  const [successProgress, setSuccessProgress] = useState(() =>
+    initialPercentForGroup("success")
+  )
+  const prevPhaseKeyRef = useRef<string | null>(null)
   const persistEnabledRef = useRef(true)
 
   const resetAllProgress = useCallback(() => {
-    clearAllStoredProgress()
+    persistEnabledRef.current = false
+    lockVideoProgressWrites()
+    clearAllVideoProgress()
     setF1Progress(0)
     setF2Progress(0)
     setSuccessProgress(0)
   }, [])
 
-  // Zero before paint so historic pills never flash the previous phase.
-  // S2 and S3 share a scope so compact V2 upload does not wipe F1 watch progress.
   useLayoutEffect(() => {
-    if (prevScopeRef.current === scope) return
-    prevScopeRef.current = scope
+    if (prevPhaseKeyRef.current === null) {
+      prevPhaseKeyRef.current = phaseKey
+      persistEnabledRef.current = true
+      unlockVideoProgressWrites()
+      return
+    }
+    if (prevPhaseKeyRef.current === phaseKey) return
+    prevPhaseKeyRef.current = phaseKey
     persistEnabledRef.current = false
-    clearAllStoredProgress()
+    lockVideoProgressWrites()
+    clearAllVideoProgress()
     setF1Progress(0)
     setF2Progress(0)
     setSuccessProgress(0)
-  }, [scope])
+  }, [phaseKey])
 
-  // Re-enable writes after VideoModal's useEffect unmount flush has run
-  // (that flush would otherwise overwrite the zeros).
   useEffect(() => {
     persistEnabledRef.current = true
-  }, [scope])
+    unlockVideoProgressWrites()
+  }, [phaseKey])
 
   const progress: VideoProgressState = {
     f1Progress,

@@ -1,9 +1,17 @@
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import {
   F1_FEEDBACK,
   F2_FEEDBACK,
   VERSION_ORDER,
 } from "@/data/zero-dataset"
+import {
+  isPhase,
+  isWorkspaceState,
+  persistableWorkspace,
+  readCurrentPhase,
+  resetPrototypeStorage,
+  writeCurrentPhase,
+} from "@/lib/session-persistence"
 import type {
   FeedbackCard,
   GlobalAppState,
@@ -43,8 +51,119 @@ function workspaceToPhase(ws: WorkspaceState): Phase {
   return "ITERATIVE_LOOP"
 }
 
+function stateForWorkspace(ws: WorkspaceState): GlobalAppState {
+  const base = createInitialState()
+  const phase = workspaceToPhase(ws)
+
+  const presets: Record<WorkspaceState, Partial<GlobalAppState>> = {
+    STATE_1_V1_FIRST: {
+      workspaceState: "STATE_1_V1_FIRST",
+      currentPhase: "FIRST_DRAFT",
+      rightTab: "brief",
+      v1Uploaded: false,
+    },
+    STATE_2_F1_DROPZONE: {
+      workspaceState: "STATE_2_F1_DROPZONE",
+      currentPhase: "ITERATIVE_LOOP",
+      activeVersionView: "V1",
+      rightTab: "feedback",
+      v1Uploaded: true,
+      v2Uploaded: false,
+      v3Uploaded: false,
+      submissions: {
+        ...base.submissions,
+        V1: { ...base.submissions.V1, isSubmitted: true },
+      },
+    },
+    STATE_3_V2_EDITING: {
+      workspaceState: "STATE_3_V2_EDITING",
+      currentPhase: "ITERATIVE_LOOP",
+      rightTab: "feedback",
+      v1Uploaded: true,
+      v2Uploaded: true,
+      activeVersionView: "V2",
+      highestVersionReached: "V2",
+      submissions: {
+        ...base.submissions,
+        V1: { ...base.submissions.V1, isSubmitted: true },
+      },
+    },
+    STATE_4_F2_DROPZONE: {
+      workspaceState: "STATE_4_F2_DROPZONE",
+      currentPhase: "ITERATIVE_LOOP",
+      activeVersionView: "V2",
+      highestVersionReached: "V2",
+      rightTab: "feedback",
+      v1Uploaded: true,
+      v2Uploaded: true,
+      v3Uploaded: false,
+      submissions: {
+        ...base.submissions,
+        V1: { ...base.submissions.V1, isSubmitted: true },
+        V2: { ...base.submissions.V2, isSubmitted: true },
+      },
+    },
+    STATE_5_SUCCESS: {
+      workspaceState: "STATE_5_SUCCESS",
+      currentPhase: "SUCCESS",
+      activeVersionView: "V3",
+      highestVersionReached: "V3",
+      v1Uploaded: true,
+      v2Uploaded: true,
+      v3Uploaded: true,
+      hasInitiatedV3: true,
+      rightTab: "feedback",
+      f1ResolvedItems: F1_FEEDBACK.cards.map((c) => c.id),
+      f2ResolvedItems: F2_FEEDBACK.cards.map((c) => c.id),
+      submissions: {
+        V1: { ...base.submissions.V1, isSubmitted: true },
+        V2: { ...base.submissions.V2, isSubmitted: true },
+        V3: { ...base.submissions.V3, isSubmitted: true },
+      },
+    },
+  }
+
+  return { ...base, ...presets[ws], currentPhase: phase }
+}
+
+function stateForPhase(phase: Phase): GlobalAppState {
+  switch (phase) {
+    case "INGESTION":
+      return createInitialState()
+    case "FIRST_DRAFT":
+      return stateForWorkspace("STATE_1_V1_FIRST")
+    case "ITERATIVE_LOOP":
+      return stateForWorkspace("STATE_2_F1_DROPZONE")
+    case "SUCCESS":
+      return stateForWorkspace("STATE_5_SUCCESS")
+    default:
+      return createInitialState()
+  }
+}
+
+function hydrateState(): GlobalAppState {
+  const stored = readCurrentPhase()
+  if (!stored) return createInitialState()
+
+  if (isWorkspaceState(stored)) {
+    return stateForWorkspace(persistableWorkspace(stored))
+  }
+  if (isPhase(stored)) {
+    return stateForPhase(stored)
+  }
+  return createInitialState()
+}
+
 export function useWorkspaceState() {
-  const [state, setState] = useState<GlobalAppState>(createInitialState)
+  const [state, setState] = useState<GlobalAppState>(hydrateState)
+
+  useEffect(() => {
+    const value =
+      state.currentPhase === "INGESTION"
+        ? "INGESTION"
+        : persistableWorkspace(state.workspaceState)
+    writeCurrentPhase(value)
+  }, [state.currentPhase, state.workspaceState])
 
   const scrollspyVersion = useMemo((): Version | null => {
     switch (state.workspaceState) {
@@ -417,136 +536,15 @@ export function useWorkspaceState() {
   }, [])
 
   const resetFlow = useCallback(() => {
-    setState(createInitialState())
+    resetPrototypeStorage()
   }, [])
 
   const jumpToPhase = useCallback((phase: Phase) => {
-    setState(() => {
-      const base = createInitialState()
-      switch (phase) {
-        case "INGESTION":
-          return base
-        case "FIRST_DRAFT":
-          return {
-            ...base,
-            currentPhase: "FIRST_DRAFT",
-            workspaceState: "STATE_1_V1_FIRST",
-            v1Uploaded: false,
-          }
-        case "ITERATIVE_LOOP":
-          return {
-            ...base,
-            currentPhase: "ITERATIVE_LOOP",
-            workspaceState: "STATE_2_F1_DROPZONE",
-            activeVersionView: "V1",
-            rightTab: "feedback",
-            v1Uploaded: true,
-            submissions: {
-              ...base.submissions,
-              V1: { ...base.submissions.V1, isSubmitted: true },
-            },
-          }
-        case "SUCCESS":
-          return {
-            ...base,
-            currentPhase: "SUCCESS",
-            workspaceState: "STATE_5_SUCCESS",
-            activeVersionView: "V3",
-            highestVersionReached: "V3",
-            v2Uploaded: true,
-            v3Uploaded: true,
-            hasInitiatedV3: true,
-            v1Uploaded: true,
-            rightTab: "feedback",
-            f1ResolvedItems: F1_FEEDBACK.cards.map((c) => c.id),
-            f2ResolvedItems: F2_FEEDBACK.cards.map((c) => c.id),
-            submissions: {
-              V1: { ...base.submissions.V1, isSubmitted: true },
-              V2: { ...base.submissions.V2, isSubmitted: true },
-              V3: { ...base.submissions.V3, isSubmitted: true },
-            },
-          }
-        default:
-          return base
-      }
-    })
+    setState(stateForPhase(phase))
   }, [])
 
   const jumpToWorkspaceState = useCallback((ws: WorkspaceState) => {
-    setState(() => {
-      const base = createInitialState()
-      const phase = workspaceToPhase(ws)
-
-      const presets: Record<WorkspaceState, Partial<GlobalAppState>> = {
-        STATE_1_V1_FIRST: {
-          workspaceState: "STATE_1_V1_FIRST",
-          currentPhase: "FIRST_DRAFT",
-          rightTab: "brief",
-          v1Uploaded: false,
-        },
-        STATE_2_F1_DROPZONE: {
-          workspaceState: "STATE_2_F1_DROPZONE",
-          currentPhase: "ITERATIVE_LOOP",
-          activeVersionView: "V1",
-          rightTab: "feedback",
-          v1Uploaded: true,
-          v2Uploaded: false,
-          v3Uploaded: false,
-          submissions: {
-            ...base.submissions,
-            V1: { ...base.submissions.V1, isSubmitted: true },
-          },
-        },
-        STATE_3_V2_EDITING: {
-          workspaceState: "STATE_3_V2_EDITING",
-          currentPhase: "ITERATIVE_LOOP",
-          rightTab: "feedback",
-          v1Uploaded: true,
-          v2Uploaded: true,
-          activeVersionView: "V2",
-          highestVersionReached: "V2",
-          submissions: {
-            ...base.submissions,
-            V1: { ...base.submissions.V1, isSubmitted: true },
-          },
-        },
-        STATE_4_F2_DROPZONE: {
-          workspaceState: "STATE_4_F2_DROPZONE",
-          currentPhase: "ITERATIVE_LOOP",
-          activeVersionView: "V2",
-          highestVersionReached: "V2",
-          rightTab: "feedback",
-          v1Uploaded: true,
-          v2Uploaded: true,
-          v3Uploaded: false,
-          submissions: {
-            ...base.submissions,
-            V1: { ...base.submissions.V1, isSubmitted: true },
-            V2: { ...base.submissions.V2, isSubmitted: true },
-          },
-        },
-        STATE_5_SUCCESS: {
-          workspaceState: "STATE_5_SUCCESS",
-          currentPhase: "SUCCESS",
-          activeVersionView: "V3",
-          highestVersionReached: "V3",
-          v1Uploaded: true,
-          v2Uploaded: true,
-          v3Uploaded: true,
-          hasInitiatedV3: true,
-          rightTab: "feedback",
-          f1ResolvedItems: F1_FEEDBACK.cards.map((c) => c.id),
-          f2ResolvedItems: F2_FEEDBACK.cards.map((c) => c.id),
-          submissions: {
-            V1: { ...base.submissions.V1, isSubmitted: true },
-            V2: { ...base.submissions.V2, isSubmitted: true },
-            V3: { ...base.submissions.V3, isSubmitted: true },
-          },
-        },
-      }
-
-      return { ...base, ...presets[ws], currentPhase: phase }
-    })
+    setState(stateForWorkspace(ws))
   }, [])
 
   const jumpToVersion = useCallback((version: Version) => {
