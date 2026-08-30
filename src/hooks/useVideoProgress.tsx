@@ -15,6 +15,17 @@ import {
   type ReactNode,
 } from "react"
 
+/** F1 coach recording stays on screen through compact V2 upload (S2 → S3). */
+export function getVideoProgressScope(workspaceState: WorkspaceState): string {
+  if (
+    workspaceState === "STATE_2_F1_DROPZONE" ||
+    workspaceState === "STATE_3_V2_EDITING"
+  ) {
+    return "f1-feedback"
+  }
+  return workspaceState
+}
+
 interface VideoProgressState {
   f1Progress: number
   f2Progress: number
@@ -42,7 +53,8 @@ export function VideoProgressProvider({
   const [f2Progress, setF2Progress] = useState(0)
   const [successProgress, setSuccessProgress] = useState(0)
 
-  const prevPhaseRef = useRef(phase)
+  const scope = getVideoProgressScope(phase)
+  const prevScopeRef = useRef(scope)
   const persistEnabledRef = useRef(true)
 
   const resetAllProgress = useCallback(() => {
@@ -53,21 +65,22 @@ export function VideoProgressProvider({
   }, [])
 
   // Zero before paint so historic pills never flash the previous phase.
+  // S2 and S3 share a scope so compact V2 upload does not wipe F1 watch progress.
   useLayoutEffect(() => {
-    if (prevPhaseRef.current === phase) return
-    prevPhaseRef.current = phase
+    if (prevScopeRef.current === scope) return
+    prevScopeRef.current = scope
     persistEnabledRef.current = false
     clearAllStoredProgress()
     setF1Progress(0)
     setF2Progress(0)
     setSuccessProgress(0)
-  }, [phase])
+  }, [scope])
 
   // Re-enable writes after VideoModal's useEffect unmount flush has run
   // (that flush would otherwise overwrite the zeros).
   useEffect(() => {
     persistEnabledRef.current = true
-  }, [phase])
+  }, [scope])
 
   const progress: VideoProgressState = {
     f1Progress,

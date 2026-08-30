@@ -39,7 +39,8 @@ export function FeedbackCardItem({
         isInteractive && "cursor-pointer"
       )}
       onMouseEnter={() => {
-        if (hoverEnabled) onHover(card)
+        if (!hoverEnabled) return
+        onHover(card)
       }}
       onMouseLeave={() => {
         if (onHover) onHover(null)

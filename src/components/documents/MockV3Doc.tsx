@@ -2,6 +2,7 @@ import {
   DocHeading,
   DocSection,
   DocSubheading,
+  DocumentFillerSections,
   DocumentPage,
   Metric,
   SuccessHighlightAnchor,
@@ -44,6 +45,8 @@ export function MockV3Doc({
           policy understanding and commitment awareness.
         </p>
       </DocSection>
+
+      <DocumentFillerSections />
 
       <DocSection title="Savings Breakdown">
         <table className="w-full text-sm border-collapse">
@@ -113,6 +116,7 @@ export function MockV3Doc({
           </tbody>
           <tfoot>
             <tr
+              id="success-savings"
               data-highlight="success-savings"
               className="border-t border-zinc-300 transition-all duration-300"
             >

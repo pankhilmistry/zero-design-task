@@ -213,8 +213,12 @@ export function RightPane({
             {isSuccess && (
               <>
                 <SuccessPanel
-                  onSavingsHover={() => onSetActiveHighlight("success-savings")}
-                  onRateHover={() => onSetActiveHighlight("success-rate")}
+                  onSavingsHover={() => {
+                    onSetActiveHighlight("success-savings")
+                  }}
+                  onRateHover={() => {
+                    onSetActiveHighlight("success-rate")
+                  }}
                   onMetricHoverEnd={() => onSetActiveHighlight(null)}
                 />
                 <CoachVideoEmbed
@@ -282,7 +286,7 @@ export function RightPane({
                   pendingCount={pendingCount}
                 />
                 <CoachVideoEmbed
-                  key={state.workspaceState}
+                  key="f1-feedback"
                   videoKey="f1"
                   phase={state.workspaceState}
                   progress={f1Progress}

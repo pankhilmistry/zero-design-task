@@ -2,6 +2,7 @@ import {
   DocHeading,
   DocSection,
   DocSubheading,
+  DocumentFillerSections,
   DocumentPage,
   HighlightAnchor,
   Metric,
@@ -58,6 +59,8 @@ export function MockV2Doc({
           coach feedback.
         </p>
       </DocSection>
+
+      <DocumentFillerSections />
 
       <DocSection title="Savings Breakdown">
         <div className="grid grid-cols-[1fr_7.5rem] text-sm">

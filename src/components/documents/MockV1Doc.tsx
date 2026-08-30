@@ -2,6 +2,7 @@ import {
   DocHeading,
   DocSection,
   DocSubheading,
+  DocumentFillerSections,
   DocumentPage,
   HighlightAnchor,
   Metric,
@@ -58,6 +59,8 @@ export function MockV1Doc({
           </tbody>
         </table>
       </DocSection>
+
+      <DocumentFillerSections />
 
       <DocSection title="Proposed Intervention">
         <HighlightAnchor

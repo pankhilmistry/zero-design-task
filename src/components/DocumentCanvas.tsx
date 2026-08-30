@@ -166,6 +166,31 @@ function canShowReplaceDelete(state: GlobalAppState): boolean {
   return false
 }
 
+/** Native `scrollIntoView` / `behavior: "smooth"` is snappy on nested overflow panes. */
+const PANE_SCROLL_MS = 720
+let paneScrollRaf = 0
+
+function easeInOutCubic(t: number) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+}
+
+function animatePaneScroll(el: HTMLElement, targetTop: number) {
+  cancelAnimationFrame(paneScrollRaf)
+  const startTop = el.scrollTop
+  const maxTop = Math.max(0, el.scrollHeight - el.clientHeight)
+  const endTop = Math.max(0, Math.min(targetTop, maxTop))
+  const distance = endTop - startTop
+  if (Math.abs(distance) < 2) return
+
+  const startedAt = performance.now()
+  const tick = (now: number) => {
+    const progress = Math.min(1, (now - startedAt) / PANE_SCROLL_MS)
+    el.scrollTop = startTop + distance * easeInOutCubic(progress)
+    if (progress < 1) paneScrollRaf = requestAnimationFrame(tick)
+  }
+  paneScrollRaf = requestAnimationFrame(tick)
+}
+
 function scrollHighlightIntoPane(
   scrollRoot: HTMLDivElement,
   highlightKey: string
@@ -180,7 +205,7 @@ function scrollHighlightIntoPane(
   const relativeTop = elRect.top - vpRect.top + scrollRoot.scrollTop
   const targetScroll =
     relativeTop - scrollRoot.clientHeight / 2 + elRect.height / 2
-  scrollRoot.scrollTo({ top: Math.max(0, targetScroll), behavior: "smooth" })
+  animatePaneScroll(scrollRoot, targetScroll)
 }
 
 export function DocumentCanvas({
@@ -245,7 +270,18 @@ export function DocumentCanvas({
 
   useEffect(() => {
     if (!state.activeHighlight || !scrollContainerRef.current) return
-    scrollHighlightIntoPane(scrollContainerRef.current, state.activeHighlight)
+    const root = scrollContainerRef.current
+    const key = state.activeHighlight
+    let nestedRaf = 0
+    const paintRaf = requestAnimationFrame(() => {
+      nestedRaf = requestAnimationFrame(() => {
+        scrollHighlightIntoPane(root, key)
+      })
+    })
+    return () => {
+      cancelAnimationFrame(paintRaf)
+      cancelAnimationFrame(nestedRaf)
+    }
   }, [state.activeHighlight, scrollContainerRef])
 
   const renderDoc = (version: Version) => {
