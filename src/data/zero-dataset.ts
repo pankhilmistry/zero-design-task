@@ -101,12 +101,14 @@ export const COACH_LOADING_DURATION_MS = 1500
 export function isVersionReadOnly(
   version: Version,
   workspaceState: WorkspaceState,
+  v1Uploaded: boolean,
   v2Uploaded: boolean,
   v3Uploaded: boolean
 ): boolean {
   return getVersionLabel(
     version,
     workspaceState,
+    v1Uploaded,
     v2Uploaded,
     v3Uploaded
   ).includes("(Read-Only)")
@@ -128,6 +130,7 @@ export function getSubmittedDate(version: Version): string | null {
 export function getVersionLabel(
   version: Version,
   workspaceState: WorkspaceState,
+  v1Uploaded: boolean,
   v2Uploaded: boolean,
   v3Uploaded: boolean
 ): string {
@@ -135,7 +138,7 @@ export function getVersionLabel(
     return `${version} (Read-Only)`
   }
   if (workspaceState === "STATE_1_V1_FIRST" && version === "V1") {
-    return "V1 (Draft)"
+    return v1Uploaded ? "V1 (Editing)" : "V1 (Awaiting Upload)"
   }
   if (workspaceState === "STATE_2_F1_DROPZONE" && version === "V1") {
     return "V1 (Read-Only)"

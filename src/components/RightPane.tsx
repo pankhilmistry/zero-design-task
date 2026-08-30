@@ -67,15 +67,35 @@ function PillTabs({
   )
 }
 
-function CoachActionItemsHeader({ reviewedDate }: { reviewedDate: string }) {
+function CoachActionItemsHeader({
+  reviewedDate,
+  pendingCount,
+}: {
+  reviewedDate: string
+  pendingCount: number
+}) {
   return (
-    <div className="space-y-1">
-      <h2 className="text-base font-semibold text-zinc-100">
-        Coach Action Items
-      </h2>
-      <span className="font-mono text-xs tracking-tight text-zinc-500 block mb-2">
-        Reviewed {reviewedDate}
-      </span>
+    <div className="flex items-start justify-between">
+      <div className="space-y-1">
+        <h2 className="text-base font-semibold text-zinc-100">
+          Coach Action Items
+        </h2>
+        <span className="mb-2 block font-mono text-xs tracking-tight text-zinc-500">
+          Reviewed {reviewedDate}
+        </span>
+      </div>
+      <div className="flex flex-col items-end justify-start pt-1">
+        <span
+          className={`text-2xl font-mono font-normal leading-none ${pendingCount > 0 ? "text-amber-500" : "text-zinc-400"}`}
+        >
+          {pendingCount.toString().padStart(2, "0")}
+        </span>
+        <span
+          className={`mt-1 text-[10px] font-medium uppercase tracking-widest ${pendingCount > 0 ? "text-amber-500/70" : "text-zinc-500"}`}
+        >
+          PENDING
+        </span>
+      </div>
     </div>
   )
 }
@@ -152,6 +172,20 @@ export function RightPane({
       (state.workspaceState === "STATE_3_V2_EDITING" &&
         state.activeVersionView === "V1"))
 
+  const pendingCount = (() => {
+    if (isF1FeedbackPhase) {
+      return F1_FEEDBACK.cards.filter(
+        (c) => !state.f1ResolvedItems.includes(c.id)
+      ).length
+    }
+    if (isF2FeedbackPhase) {
+      return F2_FEEDBACK.cards.filter(
+        (c) => !state.f2ResolvedItems.includes(c.id)
+      ).length
+    }
+    return 0
+  })()
+
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="shrink-0 border-b border-zinc-800/80 px-4 py-4">
@@ -205,6 +239,7 @@ export function RightPane({
               <>
                 <CoachActionItemsHeader
                   reviewedDate={SIMULATED_TIMELINE.F2_REVIEWED}
+                  pendingCount={pendingCount}
                 />
                 <CoachVideoEmbed
                   key={state.workspaceState}
@@ -244,6 +279,7 @@ export function RightPane({
               <>
                 <CoachActionItemsHeader
                   reviewedDate={SIMULATED_TIMELINE.F1_REVIEWED}
+                  pendingCount={pendingCount}
                 />
                 <CoachVideoEmbed
                   key={state.workspaceState}

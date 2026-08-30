@@ -217,6 +217,7 @@ export function DocumentCanvas({
   const dropdownLabel = getVersionLabel(
     versionDropdownDisabled ? "V1" : state.activeVersionView,
     state.workspaceState,
+    state.v1Uploaded,
     state.v2Uploaded,
     state.v3Uploaded
   )
@@ -233,6 +234,7 @@ export function DocumentCanvas({
     isVersionReadOnly(
       effectiveVersion,
       state.workspaceState,
+      state.v1Uploaded,
       state.v2Uploaded,
       state.v3Uploaded
     )
@@ -336,6 +338,7 @@ export function DocumentCanvas({
                   {getVersionLabel(
                     v,
                     state.workspaceState,
+                    state.v1Uploaded,
                     state.v2Uploaded,
                     state.v3Uploaded
                   )}

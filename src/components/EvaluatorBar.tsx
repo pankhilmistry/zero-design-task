@@ -40,7 +40,7 @@ export function EvaluatorBar({
   return (
     <div
       className={cn(
-        "fixed bottom-0 left-0 right-0 z-50 border-t border-zinc-800 bg-zinc-950/95 py-2.5 shadow-lg shadow-black/40 backdrop-blur-xl"
+        "z-50 shrink-0 border-t border-zinc-800 bg-zinc-950/95 py-2.5 shadow-lg shadow-black/40 backdrop-blur-xl"
       )}
     >
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6">

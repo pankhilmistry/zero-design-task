@@ -8,7 +8,7 @@ interface IngestionViewProps {
 
 export function IngestionView({ onStart }: IngestionViewProps) {
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-zinc-950 text-zinc-50">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-zinc-950 text-zinc-50">
       <div className="flex-1 overflow-y-auto w-full h-full pb-10 px-6">
         <div className="mx-auto w-full max-w-2xl space-y-8 py-12 transition-all duration-200 ease-in-out animate-in fade-in slide-in-from-bottom-4">
         <div className="text-center space-y-2">

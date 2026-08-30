@@ -33,7 +33,7 @@ function App() {
 
   return (
     <VideoProgressProvider key={state.workspaceState} phase={state.workspaceState}>
-      <div className="h-screen overflow-hidden bg-zinc-950 font-sans text-zinc-50">
+      <div className="flex h-screen flex-col overflow-hidden bg-zinc-950 font-sans text-zinc-50">
         {state.currentPhase === "INGESTION" ? (
           <IngestionView onStart={startAssignment} />
         ) : (

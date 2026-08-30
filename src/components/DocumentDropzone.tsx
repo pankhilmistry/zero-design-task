@@ -27,7 +27,7 @@ export function DocumentDropzone({
   }
 
   const primaryLabel = isInitial
-    ? "Upload your draft"
+    ? "Upload initial document"
     : "Upload revised document"
 
   return (

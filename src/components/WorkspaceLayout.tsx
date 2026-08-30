@@ -64,7 +64,7 @@ export function WorkspaceLayout({
   }, [state.currentPhase])
 
   return (
-    <div className="relative flex h-full flex-col overflow-hidden bg-zinc-950 text-zinc-50">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-zinc-950 text-zinc-50">
       <CoachLoader
         visible={showCoachLoader}
         awaitingReview={state.awaitingCoachReview}
@@ -73,18 +73,17 @@ export function WorkspaceLayout({
         }
       />
 
-      <header className="shrink-0 border-b border-zinc-800/80 bg-zinc-950/80 py-4 backdrop-blur-xl">
-        <div className="mx-auto max-w-7xl px-6">
-          <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-zinc-500">
-            Zero Learning Loop
-          </p>
-          <h1 className="text-lg font-semibold tracking-tight text-zinc-100">
-            Host Cancellation Rate Reduction
-          </h1>
-        </div>
+      <header className="flex h-10 shrink-0 items-center justify-center gap-3 border-b border-zinc-800/80 bg-zinc-950/80 px-6 backdrop-blur-xl">
+        <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-400">
+          ZERO DESIGN TASK
+        </span>
+        <span className="text-sm text-zinc-600">|</span>
+        <span className="text-sm font-bold text-zinc-100">
+          Host Cancellation Rate Reduction
+        </span>
       </header>
 
-      <div className="mx-auto flex h-[calc(100vh-8rem)] min-h-0 w-full max-w-7xl gap-6 px-6 py-2">
+      <div className="mx-auto flex min-h-0 flex-1 w-full max-w-7xl gap-6 overflow-hidden px-6 py-2">
         <div className="h-full w-[60%] min-w-0">
           <Card className="flex h-full flex-col gap-0 overflow-hidden rounded-2xl border-zinc-800/80 bg-zinc-900/60 py-0 shadow-xl shadow-black/20">
             <DocumentCanvas
